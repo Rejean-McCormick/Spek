@@ -99,13 +99,48 @@ def read_context(spek_root: Path, identity: str) -> dict:
     proposal_sections = proposal.get("ordered_sections")
     if not isinstance(proposal_sections, list) or not proposal_sections:
         raise RegistryError("Proposition individualisée sans sections déclarées")
-    recipe_keys = [(s.get("section_id"), s.get("layout_id")) for s in recipe.get("sections_in_order", [])]
-    proposal_keys = [(s.get("section_id"), s.get("layout_id")) for s in proposal_sections]
-    if any(k not in recipe_keys for k in proposal_keys) or len(set(proposal_keys))!=len(proposal_keys):
+    # A proposal may combine the primary recipe with explicitly declared
+    # supplementary recipes. Validate against the ordered union, not just primary.
+    supplements = proposal.get("supplementary_composition_ids", [])
+    if not isinstance(supplements, list) or any(not isinstance(x, str) for x in supplements):
+        raise RegistryError("Compositions complémentaires invalides")
+    composition_ids = [primary, *supplements]
+    if len(set(composition_ids)) != len(composition_ids):
+        raise RegistryError("Composition déclarée plusieurs fois")
+    recipes = {primary: recipe}
+    for cid in supplements:
+        record = data["registry"]["compositions"].get(cid)
+        if not isinstance(record, dict):
+            raise RegistryError("Composition complémentaire absente du registre")
+        rel = record.get("file", "")
+        if not isinstance(rel, str) or not re.fullmatch(r"compositions/[a-z0-9-]+\.json", rel):
+            raise RegistryError("Référence de recette complémentaire non sûre")
+        extra = _json(wiki / rel)
+        if extra.get("composition_id") != cid or extra.get("format") != "spek.wiki-ai-composition/1.0":
+            raise RegistryError("Recette complémentaire non conforme")
+        recipes[cid] = extra
+    recipe_keys = [(cid, s.get("section_id"), s.get("layout_id"))
+                   for cid in composition_ids for s in recipes[cid].get("sections_in_order", [])]
+    # Legacy primary-only proposals did not always carry composition_id.
+    if any(not isinstance(s, dict) for s in proposal_sections):
+        raise RegistryError("Section candidate invalide")
+    proposal_keys = [(s.get("composition_id", primary), s.get("section_id"), s.get("layout_id"))
+                     for s in proposal_sections]
+    if any(k not in recipe_keys for k in proposal_keys) or len(set(proposal_keys)) != len(proposal_keys):
         raise RegistryError("Sections candidates non conformes à la recette du registre")
     recipe_indices = [recipe_keys.index(k) for k in proposal_keys]
     if recipe_indices != sorted(recipe_indices):
         raise RegistryError("Ordre de la proposition non conforme à la recette")
+    # Distinguish homonymous sections belonging to different recipes in the
+    # bridge. Keep the native section IDs for all non-colliding sections.
+    section_ids = [sid for _, sid, _ in proposal_keys]
+    bridge_sections = [
+        {"composition_id": cid, "section_id": sid, "layout_id": lid,
+         "bridge_section_id": f"{cid}:{sid}" if section_ids.count(sid) > 1 else sid}
+        for cid, sid, lid in proposal_keys
+    ]
+    if len({s["bridge_section_id"] for s in bridge_sections}) != len(bridge_sections):
+        raise RegistryError("Identité de section ambiguë dans la composition")
     for s in review_sections:
         if not isinstance(s, dict) or not isinstance(s.get("section_id"), str):
             raise RegistryError("Section de revue incohérente")
@@ -118,6 +153,7 @@ def read_context(spek_root: Path, identity: str) -> dict:
         "revision": data["proposals"].get("revision"),
         "registry_sha256": {key: _sha(path) for key, path in sources.items()},
         "review_sections": review_sections, "proposal_sections": proposal_sections,
+        "bridge_sections": bridge_sections,
     }
 
 
@@ -129,8 +165,7 @@ def describe(context: dict) -> dict:
         "supplementary_composition_ids": proposal.get("supplementary_composition_ids", []),
         "recipe_sections": [{"section_id": s["section_id"], "layout_id": s["layout_id"]}
                             for s in context["recipe"]["sections_in_order"]],
-        "candidate_sections_for_kristal": [{"section_id": s["section_id"], "layout_id": s["layout_id"]}
-                                           for s in context["proposal_sections"]],
+        "candidate_sections_for_kristal": context["bridge_sections"],
         "deep_review_sections": [{"section_id": s["section_id"], "layout_id": s["planned_template_id"],
                                   "selection_status": s.get("selection_status", "UNKNOWN")}
                                  for s in context["review_sections"]],
@@ -153,7 +188,7 @@ def scaffold(context: dict, basis: str) -> dict:
         observed = source.get("portable_state_raw_sha256")
         provenance = source.get("portable_state_relative_path")
     else:
-        rows = [(s["section_id"], s["layout_id"]) for s in context["proposal_sections"]]
+        rows = [(s["bridge_section_id"], s["layout_id"]) for s in context["bridge_sections"]]
         observed = None
         provenance = None
     return {
