@@ -1,5 +1,14 @@
 # SPEK — point d'entrée unique permanent « registres → pages »
 
+<!-- kOA-multilingual-resume-20261128:begin -->
+## Reprise production multilingue — lire en premier (28 novembre 2026)
+
+Lire le [guide de reprise daté](ai/REPRISE_PRODUCTION_MULTILINGUE_2026-11-28.md) **avant toute intervention sur les langues ou les articles** : parcours natifs, registres et orchestrateur Spek, preuves privées Agriculture FR/EN, écarts restants. Les états précédents sont historiques; les contrats propriétaires prévalent. Réutiliser avant de développer; vérifier la lacune réelle. Aucune admission, activation ou publication automatique.
+
+**Registre d’abord :** `scripts/orchestrer_registre_spek.py` et `template_library/wiki/` (recettes, propositions, revues, layouts); lier explicitement les instances rhétoriques. Le pilote Agriculture a maintenant 192 réalisations privées; le raccordement complet au registre reste à exercer.
+<!-- kOA-multilingual-resume-20261128:end -->
+
+
 **Mise à jour 20 novembre 2026, overlay cumulatif v0.8.0a1.** Ne pas recréer le catalogue, les templates ni le moteur HTML. Toute nouvelle conversation commence par `AGENTS.md`, ce document et `PILOTAGE_INTEGRAL_AGRICULTURE_V8.md`, puis `RACCORDEMENT_GFWORDBENCH_AGRICULTURE.md` et `RACCORDEMENT_DIK_AGRICULTURE.md`.
 
 ## Registres déjà construits — sources exactes
