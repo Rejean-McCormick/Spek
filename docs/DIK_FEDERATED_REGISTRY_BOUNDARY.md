@@ -1,3 +1,7 @@
+<!-- kOA-dik-v6-cible-20261128:begin -->
+> **Architecture cible kOA / diK V6 — 28 novembre 2026.** Lire [la cible de ce dépôt](ARCHITECTURE_CIBLE_DIK_V6.md). Le périmètre 13 langues de cette note est historique ; la cible comporte 14 codes de demande. Les états de version et contrats ci-dessous restent applicables à l’exécution jusqu’à leur révision explicite.
+<!-- kOA-dik-v6-cible-20261128:end -->
+
 # Spek — usage du registre fédéré diK en entrée éditoriale
 
 **Statut : interface candidate, aucune publication ni affectation approuvée.**
